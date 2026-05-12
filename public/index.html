@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OTAC — Energie opladen</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:     #060d0e;
+  --border: #1f2e30;
+  --teal:   #4a8aaa;
+  --accent: #e0cb6a;
+  --green:  #3ec96a;
+  --dim:    #4a6166;
+  --text:   #cdd8d9;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Courier New', monospace;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 24px;
+}
+.screen {
+  display: none;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 380px;
+  width: 100%;
+}
+.screen.active { display: flex; }
+.label { font-size: 10px; letter-spacing: 4px; text-transform: uppercase; color: var(--dim); }
+h1 { font-size: 30px; line-height: 1.15; }
+p  { font-size: 14px; color: #7a9da0; line-height: 1.65; }
+input {
+  width: 100%;
+  background: #0d1416;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 16px;
+  padding: 14px 16px;
+  border-radius: 4px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+input:focus { border-color: var(--teal); }
+button {
+  width: 100%;
+  background: none;
+  border: 1px solid var(--teal);
+  color: var(--teal);
+  font-family: inherit;
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  padding: 16px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+button:disabled { opacity: 0.35; cursor: default; }
+.dot { display: inline-block; animation: pulse 1.3s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.15} }
+.done-mark { font-size: 52px; }
+</style>
+</head>
+<body>
+
+<!-- No session token: show generic intro -->
+<div id="s-intro" class="screen">
+  <div class="label">The Social Path · OTAC</div>
+  <h1>OPLEIDING<br>TOT AI<br>CHATBOT</h1>
+  <p>Scan de QR-code bij de machine om te beginnen.</p>
+</div>
+
+<!-- Token found: name entry -->
+<div id="s-name" class="screen">
+  <div class="label">Module 1 · Energie opladen</div>
+  <h1>Jouw naam</h1>
+  <p>Deze naam verschijnt op je certificaat.</p>
+  <input id="name-input" type="text" placeholder="Volledige naam" autocomplete="name">
+  <button id="start-btn" disabled onclick="submitName()">Starten →</button>
+</div>
+
+<!-- Waiting for game to finish -->
+<div id="s-wait" class="screen">
+  <div class="label">Module 1 · Bezig</div>
+  <h1>Kijk naar<br>het grote<br>scherm</h1>
+  <p>Draai de knop om energie op te laden.<br>Niet te snel — anders oververhit het systeem.</p>
+  <p><span class="dot">●</span>&nbsp; Wachten op voltooiing…</p>
+</div>
+
+<!-- Game won -->
+<div id="s-done" class="screen">
+  <div class="done-mark">⚡</div>
+  <div class="label">Module 1 voltooid</div>
+  <h1>Energie<br>opgeladen</h1>
+  <p>Goed gedaan. Module 1 is voltooid.</p>
+</div>
+
+<script>
+const token = location.pathname.match(/\/sessie\/([A-Za-z0-9_=+\-]+)/)?.[1] ?? null;
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+if (token) {
+  show('s-name');
+  const inp = document.getElementById('name-input');
+  const btn = document.getElementById('start-btn');
+  inp.addEventListener('input',   () => { btn.disabled = !inp.value.trim(); });
+  inp.addEventListener('keydown', e  => { if (e.key === 'Enter' && inp.value.trim()) submitName(); });
+} else {
+  show('s-intro');
+}
+
+async function submitName() {
+  const name = document.getElementById('name-input').value.trim();
+  if (!name) return;
+  const btn = document.getElementById('start-btn');
+  btn.disabled = true;
+  btn.textContent = 'Verbinden…';
+
+  try {
+    await fetch(`/.netlify/functions/relay?action=set-name`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ token, name }),
+    });
+  } catch (_) {}
+
+  show('s-wait');
+  pollWon();
+}
+
+function pollWon() {
+  const id = setInterval(async () => {
+    try {
+      const d = await fetch(`/.netlify/functions/relay?action=poll-won&token=${token}`).then(r => r.json());
+      if (d.won) { clearInterval(id); show('s-done'); }
+    } catch (_) {}
+  }, 500);
+}
+</script>
+</body>
+</html>

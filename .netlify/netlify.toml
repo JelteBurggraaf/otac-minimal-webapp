@@ -1,0 +1,28 @@
+functionsDirectory = "/Users/jelteburggraaf/Documents/The-social-path/Evenementen/OTAC-v3/OTAC-minimal/webapp/netlify/functions"
+functionsDirectoryOrigin = "config-v1"
+plugins = []
+headers = []
+redirects = []
+
+[build]
+publish = "/Users/jelteburggraaf/Documents/The-social-path/Evenementen/OTAC-v3/OTAC-minimal/webapp/public"
+publishOrigin = "config"
+functions = "/Users/jelteburggraaf/Documents/The-social-path/Evenementen/OTAC-v3/OTAC-minimal/webapp/netlify/functions"
+
+[build.environment]
+
+[build.processing]
+
+[build.processing.css]
+
+[build.processing.html]
+
+[build.processing.images]
+
+[build.processing.js]
+
+[build.services]
+
+[functions]
+
+[functions."*"]
